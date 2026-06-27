@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Coding Pro - Manual Next</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { background-color: #1a1a24; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; }
+        .container { background-color: #242533; padding: 30px; border-radius: 12px; width: 100%; max-width: 550px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); color: #fff; }
+        h2 { text-align: center; color: #4dadf7; margin-top: 0; }
+        .progress { text-align: right; font-size: 14px; color: #aaa; margin-bottom: 10px; }
+        .question { font-size: 18px; font-weight: 600; line-height: 1.5; margin-bottom: 25px; min-height: 50px; }
+        .options { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+        .btn { background-color: #32344a; border: 2px solid #444766; color: #fff; padding: 15px; border-radius: 8px; font-size: 15px; cursor: pointer; transition: all 0.2s ease; text-align: left; }
+        .btn:hover:not(:disabled) { background-color: #444766; border-color: #4dadf7; }
+        .correct { background-color: #2b8a3e !important; border-color: #40c057 !important; color: white; }
+        .incorrect { background-color: #c92a2a !important; border-color: #fa5252 !important; color: white; }
+        
+        /* Gaya Tombol Selanjutnya */
+        .action-btn { width: 100%; text-align: center; font-weight: bold; background-color: #ff922b; color: white; border: none; display: none; }
+        .action-btn:hover { background-color: #f76707; }
+        
+        #score-container { text-align: center; display: none; }
+        .score-box { font-size: 48px; font-weight: bold; color: #4dadf7; margin: 20px 0; }
+        .restart-btn { width: 100%; text-align: center; background-color: #228be6; color: white; border: none; font-weight: bold; }
+        .restart-btn:hover { background-color: #1c7ed6; }
+    </style>
+</head>
+<body>
+
+<div class="container" id="quiz-container">
+    <div class="progress" id="progress-text">Soal 1 dari 10</div>
+    <h2>Kuis Coding</h2>
+    <div class="question" id="question-text">Memuat pertanyaan...</div>
+    <div class="options" id="options-container"></div>
+    <!-- Tombol Selanjutnya Ditambahkan di Sini -->
+    <button class="btn action-btn" id="next-btn" onclick="nextQuestion()">Selanjutnya →</button>
+</div>
+
+<div class="container" id="score-container">
+    <h2>Kuis Selesai!</h2>
+    <p>Skor Akhir Anda:</p>
+    <div class="score-box" id="score">0</div>
+    <p id="feedback-text">Kerja bagus!</p>
+    <button class="btn restart-btn" onclick="restartQuiz()">Main Lagi</button>
+</div>
+
+<script>
+    const quizData = [
+        {
+            question: "Manakah tag HTML yang benar untuk membuat teks menjadi tebal?",
+            options: ["<bold>", "<strong>", "<bld>", "<italic>"],
+            correct: "<strong>"
+        },
+        {
+            question: "Bagaimana cara membuat komentar di dalam file CSS?",
+            options: ["// ini komentar", "<!-- ini komentar -->", "/* ini komentar */", "' ini komentar"],
+            correct: "/* ini komentar */"
+        },
+        {
+            question: "Sintaks JavaScript manakah yang benar untuk menulis ke dalam log konsol?",
+            options: ["console.print()", "console.log()", "log.console()", "print.console()"],
+            correct: "console.log()"
+        },
+        {
+            question: "Simbol mana yang digunakan sebagai penanda variabel di dalam bahasa PHP?",
+            options: ["#", "@", "$", "&"],
+            correct: "$"
+        },
+        {
+            question: "Cara yang benar untuk membuat fungsi di Python adalah...",
+            options: ["function namaku():", "def namaku():", "create namaku()", "void namaku()"],
+            correct: "def namaku():"
+        },
+        {
+            question: "Perintah SQL mana yang digunakan untuk mengambil data dari database?",
+            options: ["GET", "OPEN", "EXTRACT", "SELECT"],
+            correct: "SELECT"
+        },
+        {
+            question: "Atribut HTML mana yang digunakan untuk menentukan link tujuan pada tag <a>?",
+            options: ["src", "link", "href", "alt"],
+            correct: "href"
+        },
+        {
+            question: "Tipe data JavaScript mana yang hanya bernilai true atau false?",
+            options: ["String", "Boolean", "Number", "Array"],
+            correct: "Boolean"
+        },
+        {
+            question: "Properti CSS apa yang digunakan untuk membuat teks menjadi miring?",
+            options: ["font-style: italic", "text-style: italic", "font-weight: italic", "font-decoration: italic"],
+            correct: "font-style: italic"
+        },
+        {
+            question: "Apa kepanjangan dari SQL?",
+            options: ["Strong Question Language", "Structured Query Language", "Structured Question Layout", "Simple Query List"],
+            correct: "Structured Query Language"
+        }
+    ];
+
+    let currentQuestionIndex = 0;
+    let score = 0;
+
+    const questionTextElement = document.getElementById('question-text');
+    const optionsContainerElement = document.getElementById('options-container');
+    const quizContainer = document.getElementById('quiz-container');
+    const scoreContainer = document.getElementById('score-container');
+    const scoreElement = document.getElementById('score');
+    const progressElement = document.getElementById('progress-text');
+    const feedbackElement = document.getElementById('feedback-text');
+    const nextButton = document.getElementById('next-btn');
+
+    function loadQuestion() {
+        resetState();
+        let currentQuestion = quizData[currentQuestionIndex];
+        
+        progressElement.innerText = `Soal ${currentQuestionIndex + 1} dari ${quizData.length}`;
+        questionTextElement.innerText = currentQuestion.question;
+
+        currentQuestion.options.forEach(option => {
+            const button = document.createElement('button');
+            button.innerText = option;
+            button.classList.add('btn');
+            button.addEventListener('click', () => selectAnswer(button, option));
+            optionsContainerElement.appendChild(button);
+        });
+    }
+
+    function resetState() {
+        nextButton.style.display = 'none'; // Sembunyikan tombol selanjutnya saat soal baru
+        while (optionsContainerElement.firstChild) {
+            optionsContainerElement.removeChild(optionsContainerElement.firstChild);
+        }
+    }
+
+    function selectAnswer(button, selectedOption) {
+        const correctOption = quizData[currentQuestionIndex].correct;
+        
+        if (selectedOption === correctOption) {
+            button.classList.add('correct');
+            score += 10;
+        } else {
+            button.classList.add('incorrect');
+            Array.from(optionsContainerElement.children).forEach(btn => {
+                if (btn.innerText === correctOption) {
+                    btn.classList.add('correct');
+                }
+            });
+        }
+
+        Array.from(optionsContainerElement.children).forEach(btn => {
+            btn.disabled = true;
+        });
+
+        // Tampilkan tombol "Selanjutnya" setelah user memilih jawaban
+        nextButton.style.display = 'block';
+    }
+
+    // Fungsi baru untuk menangani klik tombol Selanjutnya
+    function nextQuestion() {
+        currentQuestionIndex++;
+        if (currentQuestionIndex < quizData.length) {
+            loadQuestion();
+        } else {
+            showScore();
+        }
+    }
+
+    function showScore() {
+        quizContainer.style.display = 'none';
+        scoreContainer.style.display = 'block';
+        scoreElement.innerText = score;
+
+        if (score === 100) {
+            feedbackElement.innerText = "Sempurna! Kamu master coding! 🚀";
+        } else if (score >= 70) {
+            feedbackElement.innerText = "Keren banget! Pengetahuan coding-mu hebat! 👍";
+        } else if (score >= 40) {
+            feedbackElement.innerText = "Cukup bagus! Terus belajar dan coba lagi. 📚";
+        } else {
+            feedbackElement.innerText = "Jangan menyerah! Yuk, baca-baca lagi materi codingnya. 💪";
+        }
+    }
+
+    function restartQuiz() {
+        currentQuestionIndex = 0;
+        score = 0;
+        quizContainer.style.display = 'block';
+        scoreContainer.style.display = 'none';
+        loadQuestion();
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
